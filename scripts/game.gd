@@ -11,7 +11,7 @@ const BRAKE := 1500.0
 const MAX_SPEED := 850.0
 const WHEELBASE := 190.0
 
-var bike_pos := Vector2(260, 490)
+var bike_pos := Vector2(260, 466)
 var bike_vel := Vector2.ZERO
 var bike_angle := 0.0
 var angular_velocity := 0.0
@@ -81,10 +81,10 @@ func _physics_process(delta: float) -> void:
 func _ground_height(world_x: float) -> float:
 	# Map 1 keeps the container section as a straight road; no ramp is placed there.
 	if selected_map == 0:
-		return 505.0
+		return 466.0
 	if selected_map == 1:
-		return 510.0 + sin(world_x * 0.004) * 22.0
-	return 510.0 + sin(world_x * 0.0025) * 12.0
+		return 471.0 + sin(world_x * 0.004) * 22.0
+	return 471.0 + sin(world_x * 0.0025) * 12.0
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:

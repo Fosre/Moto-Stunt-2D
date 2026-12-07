@@ -21,7 +21,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends openjdk-17-jdk unzip curl
-          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
+          JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
           yes | sdkmanager --licenses || true
@@ -36,16 +36,13 @@ jobs:
           cp /tmp/godot-templates/templates/android_source.zip "$HOME/.local/share/godot/export_templates/4.3.stable/"
           cp /tmp/godot-templates/templates/android_debug.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
           cp /tmp/godot-templates/templates/android_release.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          mkdir -p android/build
+          unzip -q /tmp/godot-templates/templates/android_source.zip -d android/build
+          test -f android/build/build.gradle
 
-      - name: Configure Godot Android SDK and debug key
+      - name: Configure debug signing
         run: |
-          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(which javac)")")")"
-          mkdir -p "$HOME/.config/godot" "$HOME/.android"
-          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
-          [resource]
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
-          EOF
+          mkdir -p "$HOME/.android"
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Import project

@@ -17,7 +17,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Java and Android build tools
+      - name: Install Java and Android SDK packages
         run: |
           apt-get update
           apt-get install -y --no-install-recommends openjdk-17-jdk unzip curl
@@ -26,6 +26,8 @@ jobs:
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-33" "build-tools;33.0.2" "platform-tools"
+          test -d /usr/lib/android-sdk/platforms/android-33
+          test -d /usr/lib/android-sdk/build-tools/33.0.2
 
       - name: Install Godot Android export templates
         run: |
@@ -40,20 +42,31 @@ jobs:
           unzip -q /tmp/godot-templates/templates/android_source.zip -d android/build
           test -f android/build/build.gradle
 
-      - name: Configure debug signing
+      - name: Configure Godot Android SDK and signing
         run: |
-          mkdir -p "$HOME/.android"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          EOF
           keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          test -s "$HOME/.android/debug.keystore"
+          test -f "$HOME/.config/godot/editor_settings-4.tres"
 
-      - name: Import project
+      - name: Import and validate project
         run: |
           godot --headless --editor --path . --import
+          test -f project.godot
+          test -f scenes/main.tscn
+          test -f scripts/game.gd
 
       - name: Build Android APK
         run: |
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/Moto-Stunt-2D.apk
           test -s build/Moto-Stunt-2D.apk
+          unzip -t build/Moto-Stunt-2D.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
